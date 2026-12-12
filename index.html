@@ -1,0 +1,465 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <link rel="icon" type="image/png" href="image/duty-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duty Calendar India</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;font-family:Arial,sans-serif;color:#17345c}
+header{text-align:center;padding:20px;background:linear-gradient(#ff9933,white 50%,#138808)}
+h1{margin:5px}
+main{padding:13px;max-width:650px;margin:auto}
+.panel{background:white;padding:15px;border-radius:15px;margin-bottom:14px;box-shadow:0 2px 10px #ddd}
+.month{display:flex;justify-content:space-between;align-items:center}
+button{border:0;padding:11px;border-radius:9px;font-weight:bold;cursor:pointer;margin:3px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:14px}
+.day{background:#f0f3f7;min-height:58px;border-radius:8px;padding:6px 1px;font-size:12px;cursor:pointer}
+.A{background:#ff9933;color:white}
+.B{background:#138808;color:white}
+.C{background:#0875e1;color:white}
+.OFF{background:#eadfff;color:#6541a5}
+.OT{background:#ffdf70;color:#704900}
+.selected{outline:2px solid #1769aa}
+select,input{padding:11px;width:100%;margin:6px 0;border:1px solid #ccd4df;border-radius:8px;background:white}
+.primary{background:#138808;color:white}
+.secondary{background:#17345c;color:white}
+.danger{background:#b42318;color:white}
+.soft{background:#edf3f8;color:#17345c}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+#options,#otBox,#festivalBox{display:none;margin-top:12px}
+#options button{margin:3px 1px}
+#festivalBox img{width:100%;border-radius:12px;max-height:220px;object-fit:cover}
+#message{color:#138808;font-weight:bold}
+.small{font-size:12px;color:#667085;line-height:1.5}
+.stat{background:#f5f8fb;padding:10px;border-radius:9px;margin:5px 0}
+.company-item{border:1px solid #e1e7ef;border-radius:10px;padding:10px;margin:8px 0}
+.premium-box{background:linear-gradient(135deg,#ff9933,#fff,#138808);color:#111;padding:18px;margin:15px 0;border-radius:15px;text-align:center}
+footer{text-align:center;padding:15px;color:#777;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>🇮🇳 Duty Calendar</h1>
+<p>Work Smart, Plan Better</p>
+</header>
+<main>
+
+<section class="panel">
+<h3>🏭 मेरी Company</h3>
+<label>अभी किस कंपनी में काम कर रहे हैं?</label>
+<select id="companySelect"></select>
+<div class="row">
+<button class="primary" onclick="showCompanyForm()">＋ नई Company जोड़ें</button>
+<button class="soft" onclick="showCompanyList()">मेरी सभी Companies</button>
+</div>
+<div id="companyForm" style="display:none">
+<input id="companyName" placeholder="Company का नाम">
+<div class="row">
+<input id="companyCountry" placeholder="देश (जैसे India)" value="India">
+<input id="companyRole" placeholder="काम / पद (जैसे Operator)">
+</div>
+<div class="row">
+<input id="joinDate" type="date" aria-label="Joining date">
+<input id="exitDate" type="date" aria-label="Leaving date (optional)">
+</div>
+<button class="primary" onclick="addCompany()">Company सेव करें</button>
+<button class="soft" onclick="hideCompanyForm()">रद्द करें</button>
+<p class="small">अलग-अलग कंपनियों का रिकॉर्ड अलग रहेगा। पुरानी कंपनी हटाने की जरूरत नहीं है।</p>
+</div>
+<div id="companyList" style="display:none"></div>
+</section>
+
+<section class="panel">
+<div class="month">
+<button class="soft" onclick="changeMonth(-1)">❮</button>
+<h3 id="month"></h3>
+<button class="soft" onclick="changeMonth(1)">❯</button>
+</div>
+<div class="grid" id="calendar"></div>
+<p>🎉 त्योहार &nbsp; 🟠 A &nbsp; 🟢 B &nbsp; 🔵 C &nbsp; 🟣 छुट्टी &nbsp; 🟡 OT</p>
+</section>
+
+<section class="panel">
+<div id="festivalBox">
+<img id="festivalImage" alt="त्योहार की फोटो">
+<h3 id="festivalName"></h3>
+<p id="festivalInfo"></p>
+</div>
+<h3 id="selected">तारीख चुनें</h3>
+<div id="options">
+<button class="A" onclick="setDuty('A')">A Shift</button>
+<button class="B" onclick="setDuty('B')">B Shift</button>
+<button class="C" onclick="setDuty('C')">C Shift</button>
+<button class="OFF" onclick="setDuty('OFF')">छुट्टी</button>
+<button class="OT" onclick="showOT()">OT घंटे</button>
+</div>
+<div id="otBox">
+<h4>OT कितने घंटे?</h4>
+<select id="otHours">
+<option value="">घंटे चुनें</option>
+</select>
+<button class="primary" onclick="saveOT()">OT सेव करें</button>
+</div>
+<p id="message"></p>
+</section>
+
+<section class="panel">
+<h3>📋 Attendance / हाजिरी</h3>
+<p class="small">पहले कैलेंडर में तारीख चुनें, फिर नीचे अपनी हाजिरी दर्ज करें। यह चुनी हुई कंपनी में सेव होगी।</p>
+<div id="attendanceDate">तारीख चुनें</div>
+<div class="row">
+<button class="primary" onclick="setAttendance('Present')">✅ Present</button>
+<button class="danger" onclick="setAttendance('Absent')">❌ Absent</button>
+</div>
+<div class="row">
+<button class="soft" onclick="setAttendance('Half Day')">◐ Half Day</button>
+<button class="soft" onclick="setAttendance('Leave')">🏖 Leave</button>
+</div>
+<div class="stat" id="attendanceSummary">इस महीने की हाजिरी यहाँ दिखेगी।</div>
+</section>
+
+<section class="panel">
+<h3>📊 इस महीने का हिसाब</h3>
+<p id="stats"></p>
+<h3 id="totalOT">कुल OT: 0 घंटे</h3>
+</section>
+
+<section class="panel">
+<h3>💾 Backup / दूसरे मोबाइल में रिकॉर्ड</h3>
+<p class="small">Backup डाउनलोड करके दूसरे मोबाइल में Import करें। डेटा अभी इसी ब्राउज़र में रहता है; अपने आप दूसरे मोबाइल या कंपनी को नहीं दिखता।</p>
+<div class="row">
+<button class="primary" onclick="exportBackup()">Backup डाउनलोड</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Backup Import</button>
+<input id="importFile" type="file" accept="application/json" style="display:none" onchange="importBackup(event)">
+</div>
+<p id="backupMessage" class="small"></p>
+</section>
+
+<section class="panel">
+<h3>🧮 OT Calculator</h3>
+<label>OT शुरू होने का समय</label>
+<input type="time" id="otStart">
+<label>OT खत्म होने का समय</label>
+<input type="time" id="otEnd">
+<button class="primary" onclick="calculateOT()">Calculate OT</button>
+<h3 id="otResult">कुल OT: 0 घंटे 0 मिनट</h3>
+</section>
+
+<section class="premium-box">
+<h2>⭐ Duty Calendar Premium</h2>
+<p>अपनी ड्यूटी और OT का पूरा हिसाब रखें।</p>
+<h3>Premium जल्द उपलब्ध होगा</h3>
+<p class="small">महीने की रिपोर्ट • Attendance हिसाब • Company History</p>
+<button class="secondary" onclick="alert('Premium सुविधा जल्द उपलब्ध होगी!')">Premium देखें</button>
+</section>
+
+</main>
+
+<footer>
+© 2026 Pradeep. All Rights Reserved.<br>
+Developed & Owned by Pradeep
+</footer>
+
+<script>
+let current=new Date(), selected=new Date();
+let duties=JSON.parse(localStorage.getItem("duties")||"{}");
+let companies=JSON.parse(localStorage.getItem("dc_companies")||"[]");
+let attendance=JSON.parse(localStorage.getItem("dc_attendance")||"{}");
+let activeCompany=localStorage.getItem("dc_active_company")||"";
+
+const festivals={
+"0-1":{name:"नया साल",info:"नए साल की शुरुआत।",image:"https://images.unsplash.com/photo-1467810563316-b5476525c0f9?w=800"},
+"0-26":{name:"गणतंत्र दिवस",info:"भारत का राष्ट्रीय पर्व।",image:"https://images.unsplash.com/photo-1532375810709-75b1da00537c?w=800"},
+"7-15":{name:"स्वतंत्रता दिवस",info:"भारत का स्वतंत्रता दिवस।",image:"https://images.unsplash.com/photo-1532375810709-75b1da00537c?w=800"},
+"9-2":{name:"गांधी जयंती",info:"महात्मा गांधी की जयंती।",image:"https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?w=800"},
+"11-25":{name:"क्रिसमस",info:"प्रेम और खुशियों का त्योहार।",image:"https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=800"}
+};
+
+const $=id=>document.getElementById(id);
+function dateKey(d){return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()}
+function companyKey(){return activeCompany||"default"}
+function dutyKey(d){return companyKey()+"|"+dateKey(d)}
+function attendanceKey(d){return companyKey()+"|"+dateKey(d)}
+
+function saveAll(){
+ localStorage.setItem("duties",JSON.stringify(duties));
+ localStorage.setItem("dc_companies",JSON.stringify(companies));
+ localStorage.setItem("dc_attendance",JSON.stringify(attendance));
+ localStorage.setItem("dc_active_company",activeCompany);
+}
+
+let otSelect=$("otHours");
+for(let h=1;h<=12;h+=0.5){
+ let o=document.createElement("option");
+ o.value=h;o.textContent=h+" घंटे";
+ otSelect.appendChild(o);
+}
+let custom=document.createElement("option");
+custom.value="custom";
+custom.textContent="Custom घंटे";
+otSelect.appendChild(custom);
+
+otSelect.addEventListener("change",()=>{
+ if(otSelect.value==="custom"){
+  let v=prompt("OT घंटे लिखें जैसे 3.5");
+  if(v&&Number(v)>0&&Number(v)<=24&&Number.isFinite(Number(v)))
+   otSelect.dataset.custom=Number(v);
+  else otSelect.value="";
+ }
+});
+
+function refreshCompanies(){
+ $("companySelect").innerHTML="";
+ if(!companies.length){
+  let o=document.createElement("option");
+  o.value="";o.textContent="पहले Company जोड़ें";
+  $("companySelect").appendChild(o);
+ }
+ companies.forEach(c=>{
+  let o=document.createElement("option");
+  o.value=c.id;o.textContent=c.name+" — "+c.country;
+  $("companySelect").appendChild(o);
+ });
+ if(companies.some(c=>c.id===activeCompany))
+  $("companySelect").value=activeCompany;
+ else if(companies.length){
+  activeCompany=companies[0].id;
+  $("companySelect").value=activeCompany;
+  saveAll();
+ }
+}
+
+$("companySelect").addEventListener("change",e=>{
+ activeCompany=e.target.value;
+ saveAll();draw();updateAttendanceSummary();
+});
+
+function showCompanyForm(){
+ $("companyForm").style.display="block";
+ $("companyList").style.display="none";
+}
+function hideCompanyForm(){
+ $("companyForm").style.display="none";
+}
+
+function addCompany(){
+ let name=$("companyName").value.trim();
+ if(!name){alert("Company का नाम लिखें");return}
+ let c={
+  id:"c"+Date.now(),
+  name,
+  country:$("companyCountry").value.trim()||"India",
+  role:$("companyRole").value.trim(),
+  join:$("joinDate").value,
+  exit:$("exitDate").value
+ };
+ companies.push(c);
+ activeCompany=c.id;
+ saveAll();refreshCompanies();hideCompanyForm();
+ $("companyName").value="";
+ $("companyRole").value="";
+ $("joinDate").value="";
+ $("exitDate").value="";
+ draw();updateAttendanceSummary();showCompanyList();
+}
+
+function showCompanyList(){
+ let box=$("companyList");
+ box.style.display="block";
+ box.innerHTML="<h4>मेरी Company History</h4>";
+ if(!companies.length){
+  box.innerHTML+="<p>अभी कोई Company नहीं जोड़ी गई।</p>";
+  return;
+ }
+ companies.forEach(c=>{
+  let d=document.createElement("div");
+  d.className="company-item";
+  d.innerHTML="<b></b><div class='small'></div>";
+  d.querySelector("b").textContent=c.name+" ("+c.country+")";
+  d.querySelector("div").textContent=
+   (c.role||"पद नहीं जोड़ा")+
+   (c.join?" • Joining: "+c.join:"")+
+   (c.exit?" • Leaving: "+c.exit:" • वर्तमान/जारी");
+  box.appendChild(d);
+ });
+}
+
+function draw(){
+ let y=current.getFullYear(),m=current.getMonth();
+ $("month").innerText=
+  new Intl.DateTimeFormat("hi-IN",{month:"long",year:"numeric"}).format(current);
+
+ let html=["रवि","सोम","मंगल","बुध","गुरु","शुक्र","शनि"]
+  .map(x=>"<div>"+x+"</div>").join("");
+
+ let first=new Date(y,m,1).getDay();
+ let total=new Date(y,m+1,0).getDate();
+
+ for(let i=0;i<first;i++)html+="<div></div>";
+
+ for(let d=1;d<=total;d++){
+  let dt=new Date(y,m,d);
+  let k=dutyKey(dt);
+  let entry=duties[k];
+  let s=entry?(typeof entry==="string"?entry:entry.type):"";
+  let f=festivals[m+"-"+d];
+  let label=s==="OT"?"OT "+entry.hours+"h":s;
+  let att=attendance[attendanceKey(dt)];
+
+  html+=`<div class="day ${s} ${dateKey(selected)===dateKey(dt)?"selected":""}" onclick="selectDay(${d})">${d}<br>${f?"🎉":label||""}${att?"<br>✓":""}</div>`;
+ }
+
+ $("calendar").innerHTML=html;
+
+ let count={A:0,B:0,C:0,OFF:0},totalOT=0;
+
+ Object.keys(duties).forEach(k=>{
+  if(k.startsWith(companyKey()+"|"+y+"-"+m+"-")){
+   let e=duties[k];
+   let t=typeof e==="string"?e:e.type;
+   if(count[t]!==undefined)count[t]++;
+   if(t==="OT")totalOT+=Number(e.hours);
+  }
+ });
+
+ $("stats").innerText=
+  `A: ${count.A} | B: ${count.B} | C: ${count.C} | छुट्टी: ${count.OFF}`;
+ $("totalOT").innerText="कुल OT: "+totalOT+" घंटे";
+}
+
+function selectDay(d){
+ selected=new Date(current.getFullYear(),current.getMonth(),d);
+ $("selected").innerText=d+" तारीख की ड्यूटी चुनें";
+ $("attendanceDate").innerText="चुनी तारीख: "+selected.toLocaleDateString("hi-IN");
+ $("options").style.display="block";
+ $("otBox").style.display="none";
+ $("message").innerText="";
+
+ let f=festivals[selected.getMonth()+"-"+d];
+ let box=$("festivalBox");
+
+ if(f){
+  box.style.display="block";
+  $("festivalName").innerText="🎉 "+f.name;
+  $("festivalInfo").innerText=f.info;
+  $("festivalImage").src=f.image;
+ }else{
+  box.style.display="none";
+ }
+ draw();
+}
+
+function setDuty(s){
+ duties[dutyKey(selected)]=s;
+ saveAll();
+ $("message").innerText="ड्यूटी सेव हो गई ✅";
+ $("otBox").style.display="none";
+ draw();
+}
+
+function showOT(){
+ $("otBox").style.display="block";
+}
+
+function saveOT(){
+ let h=otSelect.value==="custom"?
+  Number(otSelect.dataset.custom):Number(otSelect.value);
+ if(!h||h<=0){alert("OT घंटे चुनें");return}
+ duties[dutyKey(selected)]={type:"OT",hours:h};
+ saveAll();
+ $("message").innerText="OT सेव हो गया ✅";
+ $("otBox").style.display="none";
+ draw();
+}
+
+function setAttendance(status){
+ if(!activeCompany){alert("पहले Company जोड़ें");return}
+ attendance[attendanceKey(selected)]=status;
+ saveAll();
+ $("message").innerText="Attendance सेव हो गई: "+status+" ✅";
+ draw();updateAttendanceSummary();
+}
+
+function updateAttendanceSummary(){
+ let y=current.getFullYear(),m=current.getMonth();
+ let counts={"Present":0,"Absent":0,"Half Day":0,"Leave":0};
+
+ Object.keys(attendance).forEach(k=>{
+  if(k.startsWith(companyKey()+"|"+y+"-"+m+"-")){
+   let v=attendance[k];
+   if(counts[v]!==undefined)counts[v]++;
+  }
+ });
+
+ $("attendanceSummary").innerText=
+  `Present: ${counts.Present} | Absent: ${counts.Absent} | Half Day: ${counts["Half Day"]} | Leave: ${counts.Leave}`;
+}
+
+function changeMonth(n){
+ current=new Date(current.getFullYear(),current.getMonth()+n,1);
+ draw();updateAttendanceSummary();
+}
+
+function exportBackup(){
+ let data={app:"Duty Calendar",version:2,companies,activeCompany,duties,attendance};
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");
+ a.href=url;
+ a.download="Duty-Calendar-Backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+ $("backupMessage").innerText="Backup डाउनलोड शुरू हो गया। इसे सुरक्षित रखें।";
+}
+
+function importBackup(e){
+ let file=e.target.files[0];
+ if(!file)return;
+ let r=new FileReader();
+
+ r.onload=()=>{
+  try{
+   let d=JSON.parse(r.result);
+   if(!d||typeof d!=="object")throw Error();
+   companies=d.companies||[];
+   activeCompany=d.activeCompany||"";
+   duties=d.duties||{};
+   attendance=d.attendance||{};
+   saveAll();refreshCompanies();draw();updateAttendanceSummary();
+   $("backupMessage").innerText="Backup सफलतापूर्वक Import हो गया ✅";
+  }catch(err){
+   alert("यह सही Duty Calendar Backup फाइल नहीं है।");
+  }
+ };
+ r.readAsText(file);
+ e.target.value="";
+}
+
+function calculateOT(){
+ let start=$("otStart").value,end=$("otEnd").value;
+ if(!start||!end){alert("दोनों समय भरें");return}
+
+ let [sh,sm]=start.split(":").map(Number);
+ let [eh,em]=end.split(":").map(Number);
+ let a=sh*60+sm,b=eh*60+em;
+
+ if(b<a)b+=1440;
+
+ let t=b-a;
+ $("otResult").innerText=
+  "कुल OT: "+Math.floor(t/60)+" घंटे "+t%60+" मिनट";
+}
+
+refreshCompanies();
+draw();
+updateAttendanceSummary();
+</script>
+</body>
+</html>
+
+
+
